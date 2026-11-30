@@ -54,11 +54,6 @@ svg{width:100%;height:auto;display:block}
 <svg id="rps" viewBox="0 0 960 200" role="img" aria-label="Päringuid sekundis"></svg>
 <div class="note">Loetud on teenuste access-logi päringuread. Ruuter-internal sisaldab ka cron'i ja sisemisi kutseid (nt töötaja, claim, finish), seega on ta arv suurem kui adapteri oma.</div></div>
 
-<h2>Stesta-gateway: sissetulev liiklus ja vead</h2>
-<div class="card"><table id="gwAcc"></table>
-<table id="gwErr" style="margin-top:12px"></table>
-<div class="note" id="gwNote"></div></div>
-
 <h2>Päringuliigid</h2>
 <div class="card"><table id="types"></table>
 <div class="note">CTUD = CheckTransportUndertakingData, CGR = CheckGoodRepute, NU = NotifyUnfitness, NCR = NotifyCheckResult, RSI = RoadSideInspection. „Vastu võetud" on ERRU-sse jõudnud päringud (202), „vastus saadetud" on Hubile läinud vastus või kviitung. CGR/CTUD vastus tuleb järjekorra töötajalt, NU/NCR/RSI kviitung kohe.</div></div>
@@ -105,6 +100,10 @@ svg{width:100%;height:auto;display:block}
 
 <h2>HTTP 5xx marsruudi järgi</h2>
 <div class="card"><table id="r5"></table></div>
+<h2>Stesta-gateway: sissetulev liiklus ja vead</h2>
+<div class="card"><table id="gwAcc"></table>
+<table id="gwErr" style="margin-top:12px"></table>
+<div class="note" id="gwNote"></div></div>
 <div class="note" id="gaps"></div>
 </main>
 <script>
@@ -166,7 +165,7 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
    {const r=d.rate10,n=r.rps.length,ry=r.rps.map(v=>Math.round(v)),st0=Date.parse(d.runFrom),lab=i=>hm(st0+i*r.stepSec*1000)+'–'+hm(st0+(i+1)*r.stepSec*1000);
     const trend=i=>{if(i<1||r.secs[i]<r.stepSec)return {t:'–',c:''};const a=r.rps[i],b=r.rps[i-1],p=b?100*(a-b)/b:0;return p>5?{t:'▲ tõus '+p.toFixed(0)+'%',c:'ok'}:p<-5?{t:'▼ langus '+Math.abs(p).toFixed(0)+'%',c:'bad'}:{t:'► stabiilne ('+(p>=0?'+':'')+p.toFixed(0)+'%)',c:''};};
     const last=(r.secs[n-1]<r.stepSec&&n>1)?n-2:n-1,tr=trend(last),part=r.secs[last]<r.stepSec;
-    $('rate10').innerHTML=`<b>Üldine sissetulek (kõik Hubilt tulnud päringud, adapter)</b><div class="tiles" style="margin:8px 0"><div class="tile"><b>${ry[last]}</b><span>päringut sekundis, viimased ${part?Math.round(r.secs[last]/60)+' min (osaline aken)':'10 min'}</span></div><div class="tile"><b class="${tr.c}">${tr.t}</b><span>võrreldes eelmise 10 min aknaga${n>1?' ('+ry[last-1]+' / s)':''}</span></div></div><table><tr><th>Aken (Tallinna aeg)</th><th>Päringuid</th><th>Päringut sekundis</th><th>Trend</th></tr>`+r.rps.map((v,i)=>{const t=trend(i);return `<tr><td>${lab(i)}${r.secs[i]<r.stepSec?' (osaline)':''}</td><td>${fmt(r.count[i])}</td><td><b>${ry[i]}</b> <span style="color:var(--ink2)">(${v.toFixed(2).replace('.',',')})</span></td><td class="${t.c}">${t.t}</td></tr>`}).join('')+'</table><div class="note">Päringut sekundis on ümardatud täisarvuks, täpne väärtus on sulgudes. Trend võrdleb akent eelmise 10 min aknaga: ±5% sees loetakse stabiilseks. Kaart näitab viimast täis 10 min akent. Osalisel aknal trendi ei arvutata.</div>';}
+    $('rate10').innerHTML=`<b>Üldine sissetulek (kõik Hubilt tulnud päringud, adapter)</b><div class="tiles" style="margin:8px 0"><div class="tile"><b>${ry[last]}</b><span>päringut sekundis, viimased ${part?Math.round(r.secs[last]/60)+' min (osaline aken)':(r.stepSec/60)+' min'}</span></div><div class="tile"><b class="${tr.c}">${tr.t}</b><span>võrreldes eelmise ${r.stepSec/60} min aknaga${n>1?' ('+ry[last-1]+' / s)':''}</span></div></div><table><tr><th>Aken (Tallinna aeg)</th><th>Päringuid</th><th>Päringut sekundis</th><th>Trend</th></tr>`+r.rps.map((v,i)=>{const t=trend(i);return `<tr><td>${lab(i)}${r.secs[i]<r.stepSec?' (osaline)':''}</td><td>${fmt(r.count[i])}</td><td><b>${ry[i]}</b> <span style="color:var(--ink2)">(${v.toFixed(2).replace('.',',')})</span></td><td class="${t.c}">${t.t}</td></tr>`}).join('')+'</table><div class="note">Päringut sekundis on ümardatud täisarvuks, täpne väärtus on sulgudes. Trend võrdleb akent eelmise '+(r.stepSec/60)+' min aknaga: ±5% sees loetakse stabiilseks. Kaart näitab viimast täis '+(r.stepSec/60)+' min akent. Osalisel aknal trendi ei arvutata.</div>';}
    const fl=c=>({CGR:'CGR (CheckGoodRepute)',CTUD:'CTUD (CheckTransportUndertakingData)',NU:'NU (NotifyUnfitness)',NCR:'NCR (NotifyCheckResult)',RSI:'RSI (RoadSideInspection)'}[c]||c);
    $('hubCharts').innerHTML=tp.map(([c])=>`<div class="card" style="margin-top:10px"><b>${fl(c)}: vastu võetud ja vastus saadetud (5 min)</b><div class="legend"><span><i style="background:var(--s3)"></i>Vastus ≤ ${HW} s</span><span><i style="background:var(--s2)"></i>Vastus hiljem</span><span><i style="background:var(--crit)"></i>Vastust ei tulnud</span></div><svg id="hub_${c}" viewBox="0 0 960 170"></svg></div>`).join('');
    tp.forEach(([c,x])=>{const Wd=960,Hh=170,L2=44,Tp2=8,ph2=Hh-30,top=nice(Math.max(1,...x.accepted)),bw2=(Wd-L2-6)/N;let g=axis(top,Hh,Tp2,ph2,L2,Wd);
