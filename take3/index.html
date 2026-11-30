@@ -50,9 +50,9 @@ svg{width:100%;height:auto;display:block}
 <div class="legend"><span><i style="background:var(--s1)"></i>p50</span><span><i style="background:var(--s2)"></i>p95</span></div>
 <svg id="hubMs" viewBox="0 0 960 170" role="img" aria-label="Vastuse aeg"></svg></div>
 <div class="card" style="margin-top:10px"><b>Päringuid sekundis (keskmine 5 min jooksul)</b>
-<div class="legend"><span><i style="background:var(--s1)"></i>erru-xml-adapter</span><span><i style="background:var(--s2)"></i>ruuter</span><span><i style="background:var(--s3)"></i>ruuter-internal</span></div>
+<div class="legend"><span><i style="background:var(--s1)"></i>erru-xml-adapter (XTR)</span><span><i style="background:var(--s2)"></i>ruuter</span><span><i style="background:var(--s3)"></i>ruuter-internal</span></div>
 <svg id="rps" viewBox="0 0 960 200" role="img" aria-label="Päringuid sekundis"></svg>
-<div class="note">Loetud on teenuste access-logi päringuread. Ruuter-internal sisaldab ka cron'i ja sisemisi kutseid (nt töötaja, claim, finish), seega on ta arv suurem kui adapteri oma.</div></div>
+<div class="note">Loetud on teenuste access-logi päringuread. Ruuter-internal sisaldab ka cron'i ja sisemisi kutseid (nt töötaja, claim, finish), seega on ta arv suurem kui erru-xml-adapteri oma. erru-xml-adapter on eraldi XTR instants ERRU MOVEHUB liikluse jaoks (Hub → stesta-gateway → erru-xml-adapter → ruuter-internal), `xtr` on X-tee XTR (RR/Postkast).</div></div>
 
 <h2>Päringuliigid</h2>
 <div class="card"><table id="types"></table>
@@ -82,7 +82,7 @@ svg{width:100%;height:auto;display:block}
 
 <h2>Sissetulek ja vastused (5 min)</h2>
 <div class="card">
-  <div class="legend"><span><i style="background:var(--s1)"></i>Sissetulev päring (adapter)</span><span><i style="background:var(--s3)"></i>Väljaminev vastus (/xml-out)</span><span><i style="background:var(--crit)"></i>Aegunud (CGR/CTUD, suletud ilma vastuseta)</span></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>Sissetulev päring (erru-xml-adapter)</span><span><i style="background:var(--s3)"></i>Väljaminev vastus (/xml-out)</span><span><i style="background:var(--crit)"></i>Aegunud (CGR/CTUD, suletud ilma vastuseta)</span></div>
   <svg id="chart" viewBox="0 0 960 220" role="img" aria-label="Sissetulek ja vastused 5 minuti kaupa"></svg>
 </div>
 
@@ -108,6 +108,7 @@ svg{width:100%;height:auto;display:block}
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const SN={adapter:'erru-xml-adapter (XTR, ERRU)',xtr:'xtr (X-tee)'},sn=n=>SN[n]||n;
 const fmt=n=>n==null?'–':n.toLocaleString('et-EE');
 const hm=ts=>new Date(ts).toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Tallinn'});
 const sum=a=>(a||[]).reduce((x,y)=>x+y,0);
@@ -165,7 +166,7 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
    {const r=d.rate10,n=r.rps.length,ry=r.rps.map(v=>Math.round(v)),st0=Date.parse(d.runFrom),lab=i=>hm(st0+i*r.stepSec*1000)+'–'+hm(st0+(i+1)*r.stepSec*1000);
     const trend=i=>{if(i<1||r.secs[i]<r.stepSec)return {t:'–',c:''};const a=r.rps[i],b=r.rps[i-1],p=b?100*(a-b)/b:0;return p>5?{t:'▲ tõus '+p.toFixed(0)+'%',c:'ok'}:p<-5?{t:'▼ langus '+Math.abs(p).toFixed(0)+'%',c:'bad'}:{t:'► stabiilne ('+(p>=0?'+':'')+p.toFixed(0)+'%)',c:''};};
     const last=(r.secs[n-1]<r.stepSec&&n>1)?n-2:n-1,tr=trend(last),part=r.secs[last]<r.stepSec;
-    $('rate10').innerHTML=`<b>Üldine sissetulek (kõik Hubilt tulnud päringud, adapter)</b><div class="tiles" style="margin:8px 0"><div class="tile"><b>${ry[last]}</b><span>päringut sekundis, viimased ${part?Math.round(r.secs[last]/60)+' min (osaline aken)':(r.stepSec/60)+' min'}</span></div><div class="tile"><b class="${tr.c}">${tr.t}</b><span>võrreldes eelmise ${r.stepSec/60} min aknaga${n>1?' ('+ry[last-1]+' / s)':''}</span></div></div><table><tr><th>Aken (Tallinna aeg)</th><th>Päringuid</th><th>Päringut sekundis</th><th>Trend</th></tr>`+r.rps.map((v,i)=>{const t=trend(i);return `<tr><td>${lab(i)}${r.secs[i]<r.stepSec?' (osaline)':''}</td><td>${fmt(r.count[i])}</td><td><b>${ry[i]}</b> <span style="color:var(--ink2)">(${v.toFixed(2).replace('.',',')})</span></td><td class="${t.c}">${t.t}</td></tr>`}).join('')+'</table><div class="note">Päringut sekundis on ümardatud täisarvuks, täpne väärtus on sulgudes. Trend võrdleb akent eelmise '+(r.stepSec/60)+' min aknaga: ±5% sees loetakse stabiilseks. Kaart näitab viimast täis '+(r.stepSec/60)+' min akent. Osalisel aknal trendi ei arvutata.</div>';}
+    $('rate10').innerHTML=`<b>Üldine sissetulek (kõik Hubilt tulnud päringud, erru-xml-adapter)</b><div class="tiles" style="margin:8px 0"><div class="tile"><b>${ry[last]}</b><span>päringut sekundis, viimased ${part?Math.round(r.secs[last]/60)+' min (osaline aken)':(r.stepSec/60)+' min'}</span></div><div class="tile"><b class="${tr.c}">${tr.t}</b><span>võrreldes eelmise ${r.stepSec/60} min aknaga${n>1?' ('+ry[last-1]+' / s)':''}</span></div></div><table><tr><th>Aken (Tallinna aeg)</th><th>Päringuid</th><th>Päringut sekundis</th><th>Trend</th></tr>`+r.rps.map((v,i)=>{const t=trend(i);return `<tr><td>${lab(i)}${r.secs[i]<r.stepSec?' (osaline)':''}</td><td>${fmt(r.count[i])}</td><td><b>${ry[i]}</b> <span style="color:var(--ink2)">(${v.toFixed(2).replace('.',',')})</span></td><td class="${t.c}">${t.t}</td></tr>`}).join('')+'</table><div class="note">Päringut sekundis on ümardatud täisarvuks, täpne väärtus on sulgudes. Trend võrdleb akent eelmise '+(r.stepSec/60)+' min aknaga: ±5% sees loetakse stabiilseks. Kaart näitab viimast täis '+(r.stepSec/60)+' min akent. Osalisel aknal trendi ei arvutata.</div>';}
    const fl=c=>({CGR:'CGR (CheckGoodRepute)',CTUD:'CTUD (CheckTransportUndertakingData)',NU:'NU (NotifyUnfitness)',NCR:'NCR (NotifyCheckResult)',RSI:'RSI (RoadSideInspection)'}[c]||c);
    $('hubCharts').innerHTML=tp.map(([c])=>`<div class="card" style="margin-top:10px"><b>${fl(c)}: vastu võetud ja vastus saadetud (5 min)</b><div class="legend"><span><i style="background:var(--s3)"></i>Vastus ≤ ${HW} s</span><span><i style="background:var(--s2)"></i>Vastus hiljem</span><span><i style="background:var(--crit)"></i>Vastust ei tulnud</span></div><svg id="hub_${c}" viewBox="0 0 960 170"></svg></div>`).join('');
    tp.forEach(([c,x])=>{const Wd=960,Hh=170,L2=44,Tp2=8,ph2=Hh-30,top=nice(Math.max(1,...x.accepted)),bw2=(Wd-L2-6)/N;let g=axis(top,Hh,Tp2,ph2,L2,Wd);
@@ -187,7 +188,7 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
   // deploy
   const short=i=>i.replace(/^.*\//,'').replace(/@sha256:.*$/,'').slice(0,40);
   const dep=Object.entries(d.deploy||{});
-  $('deploy').innerHTML='<tr><th>Teenus</th><th>Versioon</th><th>Pod\'e</th><th>Olek</th><th>Uusim pod käivitatud</th></tr>'+dep.map(([n,x])=>`<tr><td>${n}</td><td style="text-align:left">${[...new Set(x.images.map(short))].join(', ')||'–'}</td><td>${x.pods.length}</td><td class="${x.pods.every(p=>p.health==='Healthy')?'ok':'bad'}">${x.pods.every(p=>p.health==='Healthy')?'korras':'kontrolli'}</td><td>${x.pods.map(p=>p.started).sort().slice(-1)[0]?hm(x.pods.map(p=>p.started).sort().slice(-1)[0])+' ('+x.pods.map(p=>p.started).sort().slice(-1)[0].slice(5,10)+')':'–'}</td></tr>`).join('');
+  $('deploy').innerHTML='<tr><th>Teenus</th><th>Versioon</th><th>Pod\'e</th><th>Olek</th><th>Uusim pod käivitatud</th></tr>'+dep.map(([n,x])=>`<tr><td>${sn(n)}</td><td style="text-align:left">${[...new Set(x.images.map(short))].join(', ')||'–'}</td><td>${x.pods.length}</td><td class="${x.pods.every(p=>p.health==='Healthy')?'ok':'bad'}">${x.pods.every(p=>p.health==='Healthy')?'korras':'kontrolli'}</td><td>${x.pods.map(p=>p.started).sort().slice(-1)[0]?hm(x.pods.map(p=>p.started).sort().slice(-1)[0])+' ('+x.pods.map(p=>p.started).sort().slice(-1)[0].slice(5,10)+')':'–'}</td></tr>`).join('');
   const runs=Math.max(0,...d.cron.runs.slice(0,-1)), tick=runs>150?'1 s tick (batch 5): uus järjekorra parandus on peal':'5 s tick: uus järjekorra parandus (#777) ei ole veel testis';
   const pc=(d.podChanges||[]).filter(c=>c.change!=='snapshot');
   $('deploynote').innerHTML=`Cron'i tick: <b>${tick}</b> (suurim täisämbri käivituste arv ${runs}, 5 s tick = 60, 1 s tick = 300). `+(pc.length?`Pod'ide muutused: ${pc.map(c=>`${hm(c.ts)} ${c.svc} ${c.change==='appeared'?'uus pod':c.change==='gone'?'pod kadus':'olek '+c.health}`).join('; ')}.`:'Pod\'ide muutusi pärast jälgimise algust ei ole.');
@@ -221,8 +222,8 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
   // teenused
   const sv=Object.entries(d.services);
   $('svc').innerHTML=`<tr><th>Teenus</th><th>Sündmusi</th><th>Päringuid</th><th>5xx</th><th>4xx</th><th>ERROR</th><th>WARN</th><th>p95, ms</th></tr>`+
-    sv.map(([n,x])=>`<tr><td>${n}${x.events?'':' <span class="mut">(vaikne)</span>'}</td><td>${fmt(x.events)}</td><td>${fmt(x.requests)}</td><td class="${x.http5xx?'bad':''}">${fmt(x.http5xx)}</td><td>${fmt(x.http4xx)}</td><td class="${x.errors?'bad':''}">${fmt(x.errors)}</td><td>${fmt(x.warns)}</td><td>${x.p95ms??'–'}</td></tr>`).join('');
-  $('r5').innerHTML=d.http5xxRoutes.length?`<tr><th>Teenus</th><th>Marsruut</th><th>Arv</th></tr>`+d.http5xxRoutes.map(r=>`<tr><td>${r.svc}</td><td style="text-align:left">${r.route}</td><td>${fmt(r.n)}</td></tr>`).join(''):'<tr><td>Ühtegi 5xx vastust ei ole.</td></tr>';
+    sv.map(([n,x])=>`<tr><td>${sn(n)}${x.events?'':' <span class="mut">(vaikne)</span>'}</td><td>${fmt(x.events)}</td><td>${fmt(x.requests)}</td><td class="${x.http5xx?'bad':''}">${fmt(x.http5xx)}</td><td>${fmt(x.http4xx)}</td><td class="${x.errors?'bad':''}">${fmt(x.errors)}</td><td>${fmt(x.warns)}</td><td>${x.p95ms??'–'}</td></tr>`).join('');
+  $('r5').innerHTML=d.http5xxRoutes.length?`<tr><th>Teenus</th><th>Marsruut</th><th>Arv</th></tr>`+d.http5xxRoutes.map(r=>`<tr><td>${sn(r.svc)}</td><td style="text-align:left">${r.route}</td><td>${fmt(r.n)}</td></tr>`).join(''):'<tr><td>Ühtegi 5xx vastust ei ole.</td></tr>';
   $('gaps').textContent=d.gaps.length?`Logivoos oli ${d.gaps.length} katkestust (viimane ${hm(d.gaps[d.gaps.length-1].to)}), nii et mõni rida võib puududa.`:'';
 }).catch(e=>{$('sub').textContent='Andmeid ei õnnestunud laadida: '+e});
 </script>
