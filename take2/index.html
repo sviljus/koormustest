@@ -77,7 +77,8 @@ svg{width:100%;height:auto;display:block}
 <div class="note">Töötaja võtab rea järjekorrast. „Vastus saadetud" = Hubile läks vastus, „aegunud" = Hubi vastuseaken oli läbi. Cron'i käivitusi on 60 / 5 min 5 s tickiga ja 300 / 5 min 1 s tickiga. Pärast #777 sulgeb <code>claim-due</code> aegunud CGR/CTUD read ise ja worker neid ei näe, seega on „aegunud“ siin 0 ka siis, kui ridu aegub; nende arvu näeb ainult andmebaasist.</div></div>
 
 <h2>Andmebaas ja cron</h2>
-<div class="card"><table id="sql"></table></div>
+<div class="card"><table id="sql"></table>
+<div class="note" id="pool"></div></div>
 
 <h2>Kõik logid teenuste kaupa</h2>
 <div class="card"><table id="svc"></table>
@@ -168,6 +169,8 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
   const sqlRows=[['Cron käivituse keskmine kestus, ms',d.cron.avgMs],['SQL keskmine, ms',d.sql.avgMs],['claim-due p95, ms',d.sql.claimDueP95],['finish p95, ms',d.sql.finishP95],['Aeglaseid SQL-lauseid',d.sql.slowStatements]];
   $('sql').innerHTML=head(headT)+sqlRows.map(([n,a])=>`<tr><td>${n}</td>${a.slice(-12).map(v=>`<td>${v==null?'':v}</td>`).join('')}<td></td></tr>`).join('');
 
+  const rc=d.cc||{};
+  $('pool').innerHTML=`Resqli WARN/ERROR ridu: <b>${fmt(rc.resqlWarnError||0)}</b>. Ühenduste pooli ja timeout'i ridu (acquire, pool, timeout, too many connections): <b class="${rc.resqlPoolErrors?'bad':'ok'}">${fmt(rc.resqlPoolErrors||0)}</b>.`+(rc.resqlPoolSamples&&rc.resqlPoolSamples.length?' Näited: '+rc.resqlPoolSamples.map(x=>`${hm(x.ts)} ${x.msg}`).join(' | '):'')+' Aeglased laused (slow statement) on eraldi real „Aeglaseid SQL-lauseid".';
   // teenused
   const sv=Object.entries(d.services);
   $('svc').innerHTML=`<tr><th>Teenus</th><th>Sündmusi</th><th>Päringuid</th><th>5xx</th><th>4xx</th><th>ERROR</th><th>WARN</th><th>p95, ms</th></tr>`+
