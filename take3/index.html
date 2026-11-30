@@ -54,6 +54,11 @@ svg{width:100%;height:auto;display:block}
 <svg id="rps" viewBox="0 0 960 200" role="img" aria-label="Päringuid sekundis"></svg>
 <div class="note">Loetud on teenuste access-logi päringuread. Ruuter-internal sisaldab ka cron'i ja sisemisi kutseid (nt töötaja, claim, finish), seega on ta arv suurem kui adapteri oma.</div></div>
 
+<h2>Stesta-gateway: sissetulev liiklus ja vead</h2>
+<div class="card"><table id="gwAcc"></table>
+<table id="gwErr" style="margin-top:12px"></table>
+<div class="note" id="gwNote"></div></div>
+
 <h2>Päringuliigid</h2>
 <div class="card"><table id="types"></table>
 <div class="note">CTUD = CheckTransportUndertakingData, CGR = CheckGoodRepute, NU = NotifyUnfitness, NCR = NotifyCheckResult, RSI = RoadSideInspection. „Vastu võetud" on ERRU-sse jõudnud päringud (202), „vastus saadetud" on Hubile läinud vastus või kviitung. CGR/CTUD vastus tuleb järjekorra töötajalt, NU/NCR/RSI kviitung kohe.</div></div>
@@ -174,6 +179,12 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
     const line=(a,col,nm)=>{const p=a.map((v,i)=>`${L2+(i+.5)*bw2},${Tp2+ph2-ph2*v/top}`);return `<polyline points="${p.join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>`+a.map((v,i)=>`<circle cx="${L2+(i+.5)*bw2}" cy="${Tp2+ph2-ph2*v/top}" r="4" fill="${col}" fill-opacity="0"><title>${tm(i)} · ${nm} ${v} req/s</title></circle>`).join('');};
     $('rps').innerHTML=g+line(r.adapter,'var(--s1)','adapter')+line(r.ruuter,'var(--s2)','ruuter')+line(r.ruuterInternal,'var(--s3)','ruuter-internal');}
   }
+  // stesta-gateway
+  {const g=d.gw||{access:[],errors:[]},who=x=>x.ip+(x.client?' ('+(/BizTalk/.test(x.client)?'BizTalk':x.client)+')':''),tt=x=>hm(x.first)+(x.first===x.last?'':'–'+hm(x.last));
+   $('gwAcc').innerHTML='<tr><th>Klient</th><th>Meetod ja tee</th><th>Vastus</th><th>Päringuid</th><th>Aeg</th></tr>'+(g.access.length?g.access.map(x=>`<tr><td>${who(x)}</td><td style="text-align:left"><code>${x.method} ${x.path}</code></td><td class="${x.status>=400?'bad':'ok'}">${x.status}</td><td>${fmt(x.n)}</td><td>${tt(x)}</td></tr>`).join(''):'<tr><td colspan="5">Ridu pole</td></tr>');
+   $('gwErr').innerHTML='<tr><th>Tase</th><th>Klient</th><th>Logirida</th><th>Ridu</th><th>Aeg</th></tr>'+(g.errors.length?g.errors.map(x=>`<tr><td class="${x.lvl==='ERROR'?'bad':''}">${x.lvl||'–'}</td><td>${x.ip?who(x):'–'}</td><td style="text-align:left"><code>${x.msg.replace(/</g,'&lt;')}</code></td><td>${fmt(x.n)}</td><td>${tt(x)}</td></tr>`).join(''):'<tr><td colspan="5">Vigu pole</td></tr>');
+   const h403=g.access.filter(x=>x.status===403).reduce((a,x)=>a+x.n,0);
+   $('gwNote').innerHTML=(h403?`<b>${fmt(h403)} päringut sai vastuseks 403</b> (<code>access forbidden by rule</code>): BizTalk saadab <code>HEAD /Service/ReceiveAsync</code>, mille nginx keelab. Tõenäoliselt on see BizTalki ühenduse kontroll. <code>POST</code> päringud lähevad läbi (202), nii et andmeid see ei kaota. Küsimus Sergiule: miks saadab BizTalk HEAD-päringuid ja kas tahab ta, et need lubataks. `:'')+'Aadress on testikeskkonna sisemine ja avalikus logis ainult selle lehe jaoks. Ridade arv võib olla kahekordne, sest nginx kirjutab sama keelu kahel real.';}
   // deploy
   const short=i=>i.replace(/^.*\//,'').replace(/@sha256:.*$/,'').slice(0,40);
   const dep=Object.entries(d.deploy||{});
