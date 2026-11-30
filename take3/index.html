@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERRU koormustest – lühiülevaade</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --page:#f9f9f9; --surface:#fff; --ink:#191919; --ink2:#666; --grid:#e7e7e7; --axis:#c2c2c2;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --crit:#dc3c3d; --good:#006c10; --warn:#b97a00;
+  --font:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media(prefers-color-scheme:dark){:root{
+  --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --warn:#fbb315; --good:#53c556;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 var(--font)}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:20px;margin:0 0 2px} h2{font-size:15px;margin:26px 0 8px}
+.sub{color:var(--ink2);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.tile{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:10px 12px}
+.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.tile span{color:var(--ink2);font-size:12px}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--grid);font-size:13px}
+th:first-child,td:first-child{text-align:left} th{color:var(--ink2);font-weight:600}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:0 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bad{color:var(--crit);font-weight:600} .ok{color:var(--good)} .mut{color:var(--ink2)}
+svg{width:100%;height:auto;display:block}
+.note{font-size:12px;color:var(--ink2);margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">ERRU koormustest</h1>
+<div class="sub" id="sub">Laen…</div>
+<div class="tiles" id="tiles"></div>
+
+<h2>Päringuliigid</h2>
+<div class="card"><table id="types"></table>
+<div class="note">CTUD = CheckTransportUndertakingData, CGR = CheckGoodRepute, NU = NotifyUnfitness, NCR = NotifyCheckResult, RSI = RoadSideInspection. „Vastu võetud" on ERRU-sse jõudnud päringud (202), „vastus saadetud" on Hubile läinud vastus või kviitung. CGR/CTUD vastus tuleb järjekorra töötajalt, NU/NCR/RSI kviitung kohe.</div></div>
+
+<h2>CGR ja CTUD: kuhu aeg kaob</h2>
+<div class="card" id="ccSum"></div>
+<div class="card" style="margin-top:10px"><b>Ühe päringu töö hind (mediaan, ms)</b><table id="ccStages"></table>
+<div class="note">Mõõdetud Ruuter-internal'i logist. „Sisenemine" on kinnitamine (202) enne järjekorda. Järgmised read on töötaja sees. Järjekorras ootamist ei saa üksiku päringu kohta mõõta, sest logis puudub päringu tunnus (vt XTR ettepanek).</div></div>
+<div class="card" style="margin-top:10px"><b>CGR+CTUD: kui paljud said vastuse (5 min)</b>
+<div class="legend"><span><i style="background:var(--s3)"></i>Vastus saadetud</span><span><i style="background:var(--crit)"></i>Vastust ei tulnud (aegus järjekorras)</span></div>
+<svg id="ccLoad" viewBox="0 0 960 200" role="img" aria-label="CGR ja CTUD vastatud ja vastamata"></svg></div>
+<div class="card" style="margin-top:10px"><b>Cron'i käivitusi (5 min)</b>
+<div class="legend"><span><i style="background:var(--s1)"></i>Käivitusi</span><span><i style="background:var(--grid);border:1px solid var(--axis)"></i>300 = käivitus igal sekundil</span></div>
+<svg id="ccRuns" viewBox="0 0 960 170" role="img" aria-label="Cron käivituste arv"></svg></div>
+<div class="card" style="margin-top:10px"><b>Käivituse kestus ja andmebaasi päring (mediaan, ms)</b>
+<div class="legend"><span><i style="background:var(--s2)"></i>Cron'i käivituse kestus</span><span><i style="background:var(--s1)"></i>claim-due päring andmebaasis</span></div>
+<svg id="ccMs" viewBox="0 0 960 170" role="img" aria-label="Käivituse kestus ja claim-due"></svg></div>
+
+<h2>Kõik ERRU sõnumid nime järgi</h2>
+<div class="card"><table id="msgs"></table>
+<div class="note">„Saabunud" = Hubilt meile tulnud sõnum, „saadetud" = meie Hubisse saadetud sõnum (nii päringud kui vastused ja kviitungid). Kasutaja käsitsi saadetud päring (UI) näitab siin ühe saadetud päringu ja hiljem saabunud vastuse.</div></div>
+
+<h2>Enne testi: mis on testis peal</h2>
+<div class="card"><table id="deploy"></table>
+<div class="note" id="deploynote"></div></div>
+
+<h2>Sissetulek ja vastused (5 min)</h2>
+<div class="card">
+  <div class="legend"><span><i style="background:var(--s1)"></i>Sissetulev päring (adapter)</span><span><i style="background:var(--s3)"></i>Väljaminev vastus (/xml-out)</span><span><i style="background:var(--crit)"></i>Aegunud (CGR/CTUD, suletud ilma vastuseta)</span></div>
+  <svg id="chart" viewBox="0 0 960 220" role="img" aria-label="Sissetulek ja vastused 5 minuti kaupa"></svg>
+</div>
+
+<h2>CGR/CTUD järjekord: töötaja tulemus (5 min)</h2>
+<div class="card"><table id="workers"></table>
+<div class="note">Töötaja võtab rea järjekorrast. „Vastus saadetud" = Hubile läks vastus, „aegunud" = Hubi vastuseaken oli läbi. Cron'i käivitusi on 60 / 5 min 5 s tickiga ja 300 / 5 min 1 s tickiga. Pärast #777 sulgeb <code>claim-due</code> aegunud CGR/CTUD read ise ja worker neid ei näe, seega on „aegunud“ siin 0 ka siis, kui ridu aegub; nende arvu näeb ainult andmebaasist.</div></div>
+
+<h2>Andmebaas ja cron</h2>
+<div class="card"><table id="sql"></table>
+<div class="note" id="pool"></div></div>
+
+<h2>Kõik logid teenuste kaupa</h2>
+<div class="card"><table id="svc"></table>
+<div class="note">Kogutud on kõik Argo CD kaudu kättesaadavad ljvis2-test logid. Tühi teenus tähendab, et logiridu ei olnud või nad olid tervisekontrollid.</div></div>
+
+<h2>HTTP 5xx marsruudi järgi</h2>
+<div class="card"><table id="r5"></table></div>
+<div class="note" id="gaps"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>n==null?'–':n.toLocaleString('et-EE');
+const hm=ts=>new Date(ts).toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Tallinn'});
+const sum=a=>(a||[]).reduce((x,y)=>x+y,0);
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
+  $('title').textContent=d.title;
+  $('sub').textContent=`Keskkond ${d.env} · andmed ${hm(d.first)}–${hm(d.last)} (Tallinna aeg) · uuendatud ${hm(d.generated)}`;
+  const wo=d.workerOutcome, nb=d.nb;
+  const get=(o,k)=>(o&&o[k])||Array(nb).fill(0);
+  const inn=get(d.inbound,'in'), out=get(d.outbound,'out');
+  const exp=get(wo,'markExpired'), proc=get(wo,'markProcessed'), sent=get(wo,'answerSent');
+  const fail5=Object.values(d.services).reduce((a,s)=>a+s.http5xx,0);
+  const t=[[fmt(sum(inn)),'sisse tulnud päringut'],[fmt(sum(out)),'vastust väljas'],
+    [fmt(sum(sent)),'CGR/CTUD vastust saadetud'],[fmt(sum(exp)),'CGR/CTUD aegunud'],
+    [fmt(fail5),'HTTP 5xx kokku'],[fmt(sum(d.sql.slowStatements)),'aeglast SQL-lauset']];
+  $('tiles').innerHTML=t.map(([b,s],i)=>`<div class="tile"><b class="${i==3&&sum(exp)>0?'bad':''}">${b}</b><span>${s}</span></div>`).join('');
+
+  // päringuliigid
+  const tl=Object.entries(d.byType||{});
+  $('types').innerHTML='<tr><th>Liik</th><th>Vastu võetud</th><th>Vastus saadetud</th><th>Aegunud</th><th>Uuesti järjekorda</th><th>Ebaõnnestunud</th><th>Tagasi lükatud (mitte 202)</th></tr>'+tl.map(([c,x])=>`<tr><td><b>${c}</b></td><td>${fmt(x.received)}</td><td class="${x.received&&!x.answered?'bad':''}">${fmt(x.answered)}</td><td class="${x.expired?'bad':''}">${fmt(x.expired)}</td><td class="${x.retry?'bad':''}">${fmt(x.retry)}</td><td class="${x.failed?'bad':''}">${fmt(x.failed)}</td><td class="${x.rejected?'bad':''}">${fmt(x.rejected)}</td></tr>`).join('');
+  const ml=Object.entries(d.byMessage||{}).sort();
+  $('msgs').innerHTML='<tr><th>Sõnum</th><th>Saabunud</th><th>Saabunud, tagasi lükatud</th><th>Saadetud</th><th>Saatmine ebaõnnestus</th></tr>'+(ml.length?ml.map(([n,x])=>`<tr><td>${n}</td><td>${fmt(x.in)}</td><td class="${x.inBad?'bad':''}">${fmt(x.inBad)}</td><td>${fmt(x.out)}</td><td class="${x.outBad?'bad':''}">${fmt(x.outBad)}</td></tr>`).join(''):'<tr><td>Sõnumeid ei ole veel olnud.</td></tr>');
+  // CGR/CTUD ajakulu
+  const cc=d.cc, tm=i=>hm(Date.parse(d.runFrom)+i*d.bucketSec*1000), N=nb;
+  const axis=(top,Hh,Tp2,ph2,L2,Wd)=>{let a='';for(let i=0;i<=4;i++){const y=Tp2+ph2-ph2*i/4;a+=`<line x1="${L2}" x2="${Wd-6}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${L2-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${fmt(Math.round(top*i/4))}</text>`;}
+    const ev2=Math.ceil(N/12);for(let i=0;i<N;i+=ev2)a+=`<text x="${L2+(i+.5)*(Wd-L2-6)/N}" y="${Hh-6}" text-anchor="middle" font-size="11" fill="var(--ink2)">${tm(i)}</text>`;return a;};
+  const nice=m=>{const st=Math.pow(10,Math.floor(Math.log10(Math.max(1,m))));return Math.ceil(m/st)*st;};
+  const A=cc.accepted, S=cc.answered, M=A.map((a,i)=>Math.max(0,a-S[i]));
+  const ccTot=sum(A), ccAns=sum(S), ccLost=ccTot-ccAns;
+  const loaded=A.map((a,i)=>a>=800?i:-1).filter(i=>i>=0);
+  const peakIn=loaded.length?sum(loaded.map(i=>A[i]))/loaded.length/d.bucketSec:0, peakOut=loaded.length?sum(loaded.map(i=>S[i]))/loaded.length/d.bucketSec:0;
+  const st=cc.stages, workerSum=(st.callInbound||0)+(st.sendAnswer||0)+(st.finish||0);
+  $('ccSum').innerHTML=`<div class="tiles" style="margin:0 0 8px"><div class="tile"><b>${fmt(ccTot)}</b><span>CGR+CTUD vastu võetud</span></div><div class="tile"><b class="ok">${fmt(ccAns)}</b><span>vastus saadetud (${(100*ccAns/Math.max(1,ccTot)).toFixed(1)}%)</span></div><div class="tile"><b class="bad">${fmt(ccLost)}</b><span>vastust ei tulnud (${(100*ccLost/Math.max(1,ccTot)).toFixed(1)}%)</span></div><div class="tile"><b>${peakIn.toFixed(1)} / ${peakOut.toFixed(1)}</b><span>tippkoormusel saabub / saadetakse vastuseid sekundis</span></div></div>`+
+    `<div class="note" style="margin:0">Tippkoormusel (≥800 päringut 5 min jooksul) saabub ${peakIn.toFixed(1)} päringut sekundis, vastuseid saadetakse ${peakOut.toFixed(1)} sekundis. Vahe kaob järjekorras: rida aegub enne, kui töötaja selle võtab. Ühe päringu töö võtab töötajal ${st.worker} ms, millest ${st.sendAnswer} ms (${Math.round(100*st.sendAnswer/Math.max(1,st.worker))}%) on vastuse saatmine Hubile.</div>`;
+  const stRows=[['Sisenemine (kinnitus 202, enne järjekorda)',st.accept,st.accept95],['Töötaja: vastuse koostamine (callInbound)',st.callInbound,st.callInbound95],['Töötaja: vastuse saatmine Hubile (sendAnswer)',st.sendAnswer,st.sendAnswer95],['Töötaja: lõpetamine (markProcessed)',st.finish,st.finish95],['Töötaja kokku (sh muu: '+Math.max(0,Math.round(st.worker-workerSum))+' ms)',st.worker,st.worker95]];
+  const mx=Math.max(...stRows.map(r=>r[1]||0));
+  $('ccStages').innerHTML='<tr><th>Etapp</th><th>p50, ms</th><th>p95, ms</th><th style="width:40%"></th></tr>'+stRows.map(([n,a,b],i)=>`<tr><td>${n}</td><td>${a??'–'}</td><td>${b??'–'}</td><td><div style="height:10px;border-radius:2px;background:${i==2?'var(--s2)':'var(--s1)'};width:${Math.round(100*(a||0)/mx)}%"></div></td></tr>`).join('');
+  {const Wd=960,Hh=200,L2=44,Tp2=8,ph2=Hh-30,top=nice(Math.max(...A)),bw2=(Wd-L2-6)/N;let g=axis(top,Hh,Tp2,ph2,L2,Wd);
+    A.forEach((a,i)=>{const x=L2+i*bw2+1,w=Math.max(1,bw2-2),hS=ph2*S[i]/top,hM=ph2*M[i]/top;
+      g+=`<rect x="${x}" y="${Tp2+ph2-hS}" width="${w}" height="${hS}" fill="var(--s3)"><title>${tm(i)} · vastatud ${S[i]}, vastamata ${M[i]}</title></rect><rect x="${x}" y="${Tp2+ph2-hS-hM-2}" width="${w}" height="${hM}" fill="var(--crit)"><title>${tm(i)} · vastatud ${S[i]}, vastamata ${M[i]}</title></rect>`;});
+    $('ccLoad').innerHTML=g;}
+  {const Wd=960,Hh=170,L2=44,Tp2=8,ph2=Hh-30,R=d.cron.runs,top=300,bw2=(Wd-L2-6)/N;let g=axis(top,Hh,Tp2,ph2,L2,Wd);
+    g+=`<line x1="${L2}" x2="${Wd-6}" y1="${Tp2}" y2="${Tp2}" stroke="var(--axis)" stroke-dasharray="4 3"/>`;
+    R.forEach((v,i)=>{const hh=ph2*v/top;g+=`<rect x="${L2+i*bw2+1}" y="${Tp2+ph2-hh}" width="${Math.max(1,bw2-2)}" height="${hh}" fill="var(--s1)"><title>${tm(i)} · ${v} käivitust</title></rect>`;});
+    $('ccRuns').innerHTML=g;}
+  {const Wd=960,Hh=170,L2=44,Tp2=8,ph2=Hh-30,a1=cc.cronP50,a2=cc.claimDbP50,top=nice(Math.max(...a1.map(v=>v||0),...a2.map(v=>v||0))),bw2=(Wd-L2-6)/N;let g=axis(top,Hh,Tp2,ph2,L2,Wd);
+    const line=(a,col)=>{const p=a.map((v,i)=>v==null?null:`${L2+(i+.5)*bw2},${Tp2+ph2-ph2*v/top}`).filter(Boolean);return `<polyline points="${p.join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>`+a.map((v,i)=>v==null?'':`<circle cx="${L2+(i+.5)*bw2}" cy="${Tp2+ph2-ph2*v/top}" r="4" fill="${col}" fill-opacity="0"><title>${tm(i)} · ${v} ms</title></circle>`).join('');};
+    $('ccMs').innerHTML=g+line(a1,'var(--s2)')+line(a2,'var(--s1)');}
+  // deploy
+  const short=i=>i.replace(/^.*\//,'').replace(/@sha256:.*$/,'').slice(0,40);
+  const dep=Object.entries(d.deploy||{});
+  $('deploy').innerHTML='<tr><th>Teenus</th><th>Versioon</th><th>Pod\'e</th><th>Olek</th><th>Uusim pod käivitatud</th></tr>'+dep.map(([n,x])=>`<tr><td>${n}</td><td style="text-align:left">${[...new Set(x.images.map(short))].join(', ')||'–'}</td><td>${x.pods.length}</td><td class="${x.pods.every(p=>p.health==='Healthy')?'ok':'bad'}">${x.pods.every(p=>p.health==='Healthy')?'korras':'kontrolli'}</td><td>${x.pods.map(p=>p.started).sort().slice(-1)[0]?hm(x.pods.map(p=>p.started).sort().slice(-1)[0])+' ('+x.pods.map(p=>p.started).sort().slice(-1)[0].slice(5,10)+')':'–'}</td></tr>`).join('');
+  const runs=Math.max(0,...d.cron.runs.slice(0,-1)), tick=runs>150?'1 s tick (batch 5): uus järjekorra parandus on peal':'5 s tick: uus järjekorra parandus (#777) ei ole veel testis';
+  const pc=(d.podChanges||[]).filter(c=>c.change!=='snapshot');
+  $('deploynote').innerHTML=`Cron'i tick: <b>${tick}</b> (suurim täisämbri käivituste arv ${runs}, 5 s tick = 60, 1 s tick = 300). `+(pc.length?`Pod'ide muutused: ${pc.map(c=>`${hm(c.ts)} ${c.svc} ${c.change==='appeared'?'uus pod':c.change==='gone'?'pod kadus':'olek '+c.health}`).join('; ')}.`:'Pod\'ide muutusi pärast jälgimise algust ei ole.');
+
+  // graafik
+  const W=960,H=220,L=44,Bm=22,Tp=8,pw=W-L-6,ph=H-Bm-Tp;
+  const max=Math.max(1,...inn,...out,...exp), step=Math.pow(10,Math.floor(Math.log10(max)));
+  const top=Math.ceil(max/step)*step, bw=pw/nb;
+  let s='';
+  for(let i=0;i<=4;i++){const y=Tp+ph-ph*i/4;s+=`<line x1="${L}" x2="${W-6}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${fmt(Math.round(top*i/4))}</text>`;}
+  const bar=(arr,k,col,off,w)=>arr.map((v,i)=>v?`<rect x="${L+i*bw+off}" y="${Tp+ph-ph*v/top}" width="${w}" height="${ph*v/top}" rx="2" fill="${col}"><title>${hm(new Date((Date.parse(d.runFrom)+i*d.bucketSec*1000)))} · ${v}</title></rect>`:'').join('');
+  const w=Math.max(2,bw/3-2);
+  s+=bar(inn,'in','var(--s1)',bw*.08,w)+bar(out,'out','var(--s3)',bw*.08+w+2,w)+bar(exp,'exp','var(--crit)',bw*.08+2*(w+2),w);
+  const every=Math.ceil(nb/12);
+  for(let i=0;i<nb;i+=every)s+=`<text x="${L+i*bw+bw/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--ink2)">${hm(Date.parse(d.runFrom)+i*d.bucketSec*1000)}</text>`;
+  $('chart').innerHTML=s;
+
+  // töötajad
+  const rows=(arr)=>arr.map(([n,a,cls])=>`<tr><td>${n}</td>${a.slice(-12).map(v=>`<td class="${cls&&v?cls:''}">${v||''}</td>`).join('')}<td><b>${fmt(sum(a))}</b></td></tr>`).join('');
+  const headT=Array.from({length:nb},(_,i)=>hm(Date.parse(d.runFrom)+i*d.bucketSec*1000)).slice(-12);
+  const head=(t)=>`<tr><th></th>${t.map(x=>`<th>${x}</th>`).join('')}<th>kokku</th></tr>`;
+  $('workers').innerHTML=head(headT)+rows([['Cron käivitusi',d.cron.runs,''],['Vastus saadetud',sent,'ok'],['Töödeldud (processed)',proc,''],['Aegunud (expired)',exp,'bad'],['Uuesti järjekorda (retry)',get(wo,'markRetry'),'bad'],['Ebaõnnestunud (failed)',get(wo,'markFailed'),'bad']]);
+
+  // sql
+  const ms=a=>`<td>${a==null?'':a}</td>`;
+  const sqlRows=[['Cron käivituse keskmine kestus, ms',d.cron.avgMs],['SQL keskmine, ms',d.sql.avgMs],['claim-due p95, ms',d.sql.claimDueP95],['finish p95, ms',d.sql.finishP95],['Aeglaseid SQL-lauseid',d.sql.slowStatements]];
+  $('sql').innerHTML=head(headT)+sqlRows.map(([n,a])=>`<tr><td>${n}</td>${a.slice(-12).map(v=>`<td>${v==null?'':v}</td>`).join('')}<td></td></tr>`).join('');
+
+  const rc=d.cc||{};
+  $('pool').innerHTML=`Resqli WARN/ERROR ridu: <b>${fmt(rc.resqlWarnError||0)}</b>. Ühenduste pooli ja timeout'i ridu (acquire, pool, timeout, too many connections): <b class="${rc.resqlPoolErrors?'bad':'ok'}">${fmt(rc.resqlPoolErrors||0)}</b>.`+(rc.resqlPoolSamples&&rc.resqlPoolSamples.length?' Näited: '+rc.resqlPoolSamples.map(x=>`${hm(x.ts)} ${x.msg}`).join(' | '):'')+' Aeglased laused (slow statement) on eraldi real „Aeglaseid SQL-lauseid".';
+  // teenused
+  const sv=Object.entries(d.services);
+  $('svc').innerHTML=`<tr><th>Teenus</th><th>Sündmusi</th><th>Päringuid</th><th>5xx</th><th>4xx</th><th>ERROR</th><th>WARN</th><th>p95, ms</th></tr>`+
+    sv.map(([n,x])=>`<tr><td>${n}${x.events?'':' <span class="mut">(vaikne)</span>'}</td><td>${fmt(x.events)}</td><td>${fmt(x.requests)}</td><td class="${x.http5xx?'bad':''}">${fmt(x.http5xx)}</td><td>${fmt(x.http4xx)}</td><td class="${x.errors?'bad':''}">${fmt(x.errors)}</td><td>${fmt(x.warns)}</td><td>${x.p95ms??'–'}</td></tr>`).join('');
+  $('r5').innerHTML=d.http5xxRoutes.length?`<tr><th>Teenus</th><th>Marsruut</th><th>Arv</th></tr>`+d.http5xxRoutes.map(r=>`<tr><td>${r.svc}</td><td style="text-align:left">${r.route}</td><td>${fmt(r.n)}</td></tr>`).join(''):'<tr><td>Ühtegi 5xx vastust ei ole.</td></tr>';
+  $('gaps').textContent=d.gaps.length?`Logivoos oli ${d.gaps.length} katkestust (viimane ${hm(d.gaps[d.gaps.length-1].to)}), nii et mõni rida võib puududa.`:'';
+}).catch(e=>{$('sub').textContent='Andmeid ei õnnestunud laadida: '+e});
+</script>
+</body>
+</html>
